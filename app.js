@@ -39,14 +39,16 @@
     var d = null;
     try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     if (!d || !d.matches) {
-      var dm = L.demo(Date.now());
-      d = { players: dm.players, matches: dm.matches, settings: { theme: null, admin: true, roundVP: clone(L.DEFAULT_ROUND_VP) } };
+      d = { players: [], matches: [], settings: { theme: null, admin: true, roundVP: clone(L.DEFAULT_ROUND_VP) } };
     }
     var AVD = { 'd-ana': 'acuarela:w1', 'd-bruno': 'acuarela:w6', 'd-carla': 'acuarela:w3' }, OLDAV = { 'wyrmspan:dragon': 1, 'wyrmspan:egg': 1, 'wyrmspan:cave': 1 };
     var fixAv = function (p) { var q = String(p.avatar || ''); if (q.indexOf('acuarela:') === 0 && !/^acuarela:w[1-9]$/.test(q)) { if (AVD[p.id]) { p.avatar = AVD[p.id]; return; } var h = 0; for (var i = 0; i < p.id.length; i++) h = (h * 31 + p.id.charCodeAt(i)) % 9; p.avatar = 'acuarela:w' + (h + 1); } };
     d.players.forEach(fixAv); d.matches.forEach(function (m) { m.players.forEach(fixAv); });
     d.players.forEach(function (p) { if (AVD[p.id] && (!p.avatar || OLDAV[p.avatar])) p.avatar = AVD[p.id]; });
     d.matches.forEach(function (m) { m.players.forEach(function (p) { if (AVD[p.id] && (!p.avatar || OLDAV[p.avatar])) p.avatar = AVD[p.id]; }); });
+    var OLDVP = JSON.stringify([[4, 2, 1], [5, 3, 1], [6, 3, 1], [8, 4, 2]]), NEWVP = L.DEFAULT_ROUND_VP;
+    if (d.settings && d.settings.roundVP && JSON.stringify(d.settings.roundVP) === OLDVP) d.settings.roundVP = clone(NEWVP);
+    d.matches.forEach(function (m) { if (m.status === 'en_curso' && m.roundVP && JSON.stringify(m.roundVP) === OLDVP) m.roundVP = clone(NEWVP); });
     d.settings = d.settings || {}; if (!d.settings.roundVP) d.settings.roundVP = clone(L.DEFAULT_ROUND_VP);
     return d;
   }
@@ -54,7 +56,7 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function uid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function isAdmin() { return !!db.settings.admin; }
+  function isAdmin() { return true; }
   function getM() { return db.matches.filter(function (m) { return m.id === S.cur; })[0]; }
   function canEdit(m) { return m.status === 'en_curso' || isAdmin(); }
   function activeMatches() { return db.matches.filter(function (m) { return m.status === 'en_curso'; }); }
@@ -122,8 +124,8 @@
     var back = S.view === 'detail' ? 'history' : S.view === 'setup' ? 'game' : S.view === 'player' ? 'players' : 'home';
     document.getElementById('top').innerHTML =
       (showBack ? '<button class="iconbtn" data-act="go" data-v="' + back + '" aria-label="Volver">' + ico('back') + '</button>' : '') +
-      '<div class="brand">Cuaderno de Mesa' + (showBack ? '' : '') + '</div>' +
-      '<button class="chip ' + (isAdmin() ? 'accent' : '') + '" data-act="modal" data-m="settings">' + (isAdmin() ? 'Admin' : 'Invitado') + '</button>' +
+      '<div class="brand">Bitácora de Mesa' + (showBack ? '' : '') + '</div>' +
+      '<button class="chip" data-act="modal" data-m="settings">Ajustes</button>' +
       '<button class="iconbtn" data-act="theme" aria-label="Cambiar tema claro u oscuro">' + ico(dark ? 'sun' : 'moon') + '</button>';
   }
   function renderNav() {
@@ -540,10 +542,16 @@
             (a.cover ? '<img src="' + a.cover + '" alt="">' : '<span class="artdots"></span>') +
             '<span class="grow"><b>' + esc(a.name) + '</b><br><span class="small muted">' + esc(a.desc) + '</span></span><span class="dotrow">' + a.dots.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span></button>';
         }).join('') + '<button class="chip ' + (db.settings.gameArt !== false ? 'accent' : '') + '" style="align-self:flex-start" data-act="togglegameart" aria-pressed="' + (db.settings.gameArt !== false) + '">Usar el arte de cada juego al jugar</button><p class="hint">Este arte se ve en la biblioteca y los menús. Al entrar a un juego, la app toma el arte de ese juego. Cada juego nuevo sumará el suyo aquí.</p></div>' +
-        '<b>Perfil (solo para probar permisos)</b><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="setadmin" data-v="1" aria-pressed="' + isAdmin() + '">Administrador</button><button data-act="setadmin" data-v="0" aria-pressed="' + !isAdmin() + '">Invitado</button></div>' +
-        '<p class="hint">Invitado: ve todo y puede crear partidas y jugadores, pero no editar ni eliminar partidas ya guardadas. En la versión final, el administrador entra con correo y clave y los demás con el código del grupo.</p>' +
-        (db.matches.some(function (x) { return x.demo; }) ? '<button class="btn rose" data-act="cleardemo">Borrar partidas de ejemplo</button>' : '<button class="btn" data-act="restoredemo">Cargar partidas de ejemplo</button>') +
-        '<button class="btn primary" data-act="closemodal">Listo</button></div>';
+        '<b>Respaldo de datos</b><p class="hint">Tus partidas se guardan solo en este dispositivo. Descarga un respaldo para tenerlo guardado o para pasar todo a otro dispositivo.</p>' +
+        '<button class="btn" data-act="exportdb">Descargar respaldo</button>' +
+        '<label class="btn" style="text-align:center;cursor:pointer">Restaurar desde un archivo<input type="file" id="impfile" accept=".json,application/json" hidden></label>' +
+        '<p class="hint">' + (db.settings.lastBackup ? 'Último respaldo: ' + fdt(db.settings.lastBackup) + '.' : 'Aún no has descargado un respaldo.') + '</p>' +
+        '<button class="btn primary" data-act="closemodal">Listo</button>' +
+        '<p class="hint center">Bitácora de Mesa · versión ' + (window.APP_VERSION || '—') + (window.APP_DATE ? ' · ' + window.APP_DATE : '') + '</p></div>';
+    } else if (m.t === 'import') {
+      h = '<h3>¿Restaurar este respaldo?</h3><p class="hint">Contiene ' + m.pending.matches.length + ' partidas y ' + m.pending.players.length + ' jugadores. Reemplaza todo lo que hay ahora en este dispositivo.</p><div class="row"><button class="btn grow" data-act="closemodal">Cancelar</button><button class="btn primary grow" data-act="doimport">Restaurar</button></div>';
+    } else if (m.t === 'gap') {
+      h = '<h3>El reloj siguió corriendo</h3><p class="hint">La última vez que la app estuvo abierta fue el ' + fdt(m.last) + '. Desde entonces el tiempo siguió contando. ¿Qué hacemos?</p><div class="stack"><button class="btn" data-act="gapcut">Contar solo hasta ese momento (queda en pausa)</button><button class="btn primary" data-act="gapkeep">Contar todo el tiempo</button></div>';
     } else if (m.t === 'editp') { h = editorHtml();
     } else if (m.t === 'cancel') {
       h = '<h3>¿Descartar esta partida?</h3><p class="hint">Se perderán los puntajes y el tiempo registrado.</p><div class="row"><button class="btn grow" data-act="closemodal">Seguir jugando</button><button class="btn rose grow" data-act="discard">Descartar</button></div>';
@@ -634,7 +642,7 @@
         txt(String(o.r.total), 996, y + 54, '700 50px ' + DISP, art.ink, 'right');
         y += 88;
       });
-      txt('Cuaderno de Mesa', 60, H - 52, '700 26px ' + DISP, art.ink, 'left', '1px');
+      txt('Bitácora de Mesa', 60, H - 52, '700 26px ' + DISP, art.ink, 'left', '1px');
       txt(m.segments.length > 1 ? 'Jugada en ' + m.segments.length + ' tramos' : '', W - 60, H - 52, '600 20px ' + BODY, art.muted, 'right');
       S.modal = { t: 'share', src: cv.toDataURL('image/png') }; render();
     }).catch(function () { S.modal = { t: 'share', src: null, err: true }; render(); });
@@ -670,6 +678,16 @@
     },
     setart: function (d) { db.settings.art = d.v; save(); render(); },
     settheme: function (d) { db.settings.theme = d.v || null; save(); render(); },
+    exportdb: function () {
+      var d = new Date(), p2 = function (n) { return ('0' + n).slice(-2); }, ymd = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+      var blob = new Blob([JSON.stringify({ app: 'bitacora-de-mesa', version: 1, exportedAt: Date.now(), data: db })], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bitacora-de-mesa-respaldo-' + ymd + '.json'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      db.settings.lastBackup = Date.now(); save(); render();
+    },
+    doimport: function () { var d = S.modal.pending; d.settings = d.settings || {}; if (!d.settings.roundVP) d.settings.roundVP = clone(L.DEFAULT_ROUND_VP); db = d; save(); S.modal = null; S.view = 'home'; S.cur = null; render(); },
+    gapcut: function () { var m = getM2(S.modal.id), s = m && m.segments[m.segments.length - 1]; if (s && s.end == null) s.end = Math.max(s.start, S.modal.last); db.settings.lastSeen = Date.now(); save(); S.modal = null; render(); },
+    gapkeep: function () { db.settings.lastSeen = Date.now(); save(); S.modal = null; render(); },
     setadmin: function (d) { db.settings.admin = d.v === '1'; save(); render(); },
     cleardemo: function () { db.matches = db.matches.filter(function (m) { return !m.demo; }); db.players = db.players.filter(function (p) { return !p.demo; }); save(); S.modal = null; render(); },
     restoredemo: function () { var dm = L.demo(Date.now()); dm.players.forEach(function (p) { if (!db.players.some(function (x) { return x.id === p.id; })) db.players.push(p); }); db.matches = db.matches.concat(dm.matches); save(); S.modal = null; render(); },
@@ -733,6 +751,42 @@
   document.addEventListener('pointerout', function (e) { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-tip]')) tip.hidden = true; });
   document.addEventListener('scroll', function () { tip.hidden = true; }, true);
 
+
+  /* ---------- importar respaldo y reloj de la partida ---------- */
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (t.id !== 'impfile' || !t.files || !t.files[0]) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try { var o = JSON.parse(rd.result), d = o && o.data ? o.data : o; if (!d || !Array.isArray(d.players) || !Array.isArray(d.matches)) throw 0; S.modal = { t: 'import', pending: d }; render(); }
+      catch (err) { alert('Ese archivo no es un respaldo válido de Bitácora de Mesa.'); }
+      t.value = '';
+    };
+    rd.readAsText(t.files[0]);
+  });
+  function getM2(id) { return db.matches.filter(function (m) { return m.id === id; })[0]; }
+  function runningMatch() { return activeMatches().filter(function (m) { var s = m.segments[m.segments.length - 1]; return s && s.end == null; })[0]; }
+  function stamp() { db.settings.lastSeen = Date.now(); save(); }
+  function checkGap() {
+    var m = runningMatch(); if (!m || S.modal) return false;
+    var ls = db.settings.lastSeen, s = m.segments[m.segments.length - 1];
+    if (ls && ls > s.start && Date.now() - ls > 10 * 60000) { S.modal = { t: 'gap', id: m.id, last: ls }; render(); return true; }
+    return false;
+  }
+  var WL = null;
+  function wake() { try { if (navigator.wakeLock && !WL) navigator.wakeLock.request('screen').then(function (l) { WL = l; l.addEventListener('release', function () { WL = null; }); }).catch(function () {}); } catch (e) {} }
+  function beat() {
+    var m = runningMatch(); if (!m) return;
+    if (document.visibilityState === 'hidden') { stamp(); return; }
+    if (S.modal && S.modal.t === 'gap') return;
+    if (checkGap()) return;
+    stamp(); wake();
+  }
+  setInterval(beat, 15000);
+  document.addEventListener('visibilitychange', beat);
+  window.addEventListener('pagehide', function () { if (runningMatch()) stamp(); });
+  window.addEventListener('pageshow', beat);
+
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { render(); }); } catch (e) {}
   render();
+  setTimeout(beat, 300);
 })();

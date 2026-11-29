@@ -1,4 +1,4 @@
-/* Cuaderno de Mesa — acuarela fría de la caja: azul niebla, gris pizarra y un toque rosa del dragón.
+/* Bitácora de Mesa — acuarela fría de la caja: azul niebla, gris pizarra y un toque rosa del dragón.
    Layout: columna única tipo app móvil, navegación inferior, tarjetas sobrias. */
 :root {
   color-scheme: light;
@@ -224,3 +224,10 @@ input[type=range].rgb::-moz-range-thumb { width: 22px; height: 22px; border-radi
 .reccat .rc small { color: var(--muted); font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
 
 .tok img.wcimg { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; pointer-events: none; }
+
+/* aviso de versión nueva (sobre la barra inferior) */
+.upd { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); width: min(580px, calc(100% - 24px)); z-index: 30; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--ink); color: var(--surface); box-shadow: 0 8px 28px rgba(0,0,0,.28); }
+.upd[hidden] { display: none; }
+.upd small { opacity: .8; }
+.upd .btn { white-space: nowrap; }
+.hint.center { text-align: center; }

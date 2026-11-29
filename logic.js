@@ -10,7 +10,7 @@
     { k: 'cached',  label: 'Recursos guardados',                 short: 'Recursos',   hint: '1 punto por recurso guardado, salvo que la carta indique otra cosa.' },
     { k: 'tucked',  label: 'Cartas escondidas',                  short: 'Escondidas', hint: '1 punto por dragón escondido, salvo que la carta indique otra cosa.' }
   ];
-  var DEFAULT_ROUND_VP = [[4, 2, 1], [5, 3, 1], [6, 3, 1], [8, 4, 2]];
+  var DEFAULT_ROUND_VP = [[4, 1, 0], [5, 2, 1], [6, 3, 2], [7, 4, 3]];
 
   function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
 

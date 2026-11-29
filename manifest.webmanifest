@@ -1,6 +1,6 @@
 {
-  "name": "Cuaderno de Mesa",
-  "short_name": "Cuaderno",
+  "name": "Bitácora de Mesa",
+  "short_name": "Bitácora",
   "description": "Puntajes, historial y estadísticas de tus juegos de mesa.",
   "lang": "es",
   "start_url": "./",
