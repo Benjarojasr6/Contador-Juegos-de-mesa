@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitácora de Mesa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6f86">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bitácora">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Alegreya+Sans:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg" class="bg" aria-hidden="true"></div>
+<div id="app" class="app">
+  <header class="top" id="top"></header>
+  <main id="main" class="main"></main>
+  <nav class="nav" id="nav" aria-label="Secciones"></nav>
+</div>
+<div id="upd" class="upd" hidden role="status"><span class="grow"><b>Hay una versión nueva</b><br><small>Actualiza para tener las últimas mejoras.</small></span><button id="updbtn" class="btn small primary" type="button">Actualizar</button></div>
+<div id="overlay"></div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="version.js"></script>
+<script src="logic.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+<script>
+/* Instalación sin conexión y aviso de versión nueva */
+(function () {
+  if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  var updating = false, box = document.getElementById("upd"), btn = document.getElementById("updbtn"), pending = null;
+  function show(w) { pending = w; if (box) box.hidden = false; }
+  if (btn) btn.addEventListener("click", function () {
+    updating = true; btn.disabled = true; btn.textContent = "Actualizando…";
+    if (pending) pending.postMessage("SKIP_WAITING");
+    setTimeout(function () { location.reload(); }, 4000);
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", function () { if (updating) location.reload(); });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) {
+    if (r.waiting && navigator.serviceWorker.controller) show(r.waiting);
+    r.addEventListener("updatefound", function () {
+      var w = r.installing; if (!w) return;
+      w.addEventListener("statechange", function () { if (w.state === "installed" && navigator.serviceWorker.controller) show(w); });
+    });
+    var chk = function () { try { r.update(); } catch (e) {} };
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") chk(); });
+    setInterval(chk, 3600000);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Bitácora de Mesa",
+  "short_name": "Bitácora",
+  "description": "Puntajes, historial y estadísticas de tus juegos de mesa.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#edf2f4",
+  "theme_color": "#2f6f86",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
