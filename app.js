@@ -31,7 +31,7 @@
   function avSvg(k) { return Art.avSvg(k); }
 
   /* ---------- estado ---------- */
-  var db = load();
+  var db = load(); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
   var S = { view: 'home', cur: null, setup: null, modal: null, statsPlayer: 'all', histPlayer: 'all' };
   var timerId = null;
 
@@ -41,6 +41,8 @@
     if (!d || !d.matches) {
       d = { players: [], matches: [], settings: { theme: null, admin: true, roundVP: clone(L.DEFAULT_ROUND_VP) } };
     }
+    /* limpieza: quita los datos de ejemplo de versiones de prueba anteriores */
+    d.matches = d.matches.filter(function (m) { return !m.demo; }); d.players = (d.players || []).filter(function (p) { return !p.demo; });
     var AVD = { 'd-ana': 'acuarela:w1', 'd-bruno': 'acuarela:w6', 'd-carla': 'acuarela:w3' }, OLDAV = { 'wyrmspan:dragon': 1, 'wyrmspan:egg': 1, 'wyrmspan:cave': 1 };
     var fixAv = function (p) { var q = String(p.avatar || ''); if (q.indexOf('acuarela:') === 0 && !/^acuarela:w[1-9]$/.test(q)) { if (AVD[p.id]) { p.avatar = AVD[p.id]; return; } var h = 0; for (var i = 0; i < p.id.length; i++) h = (h * 31 + p.id.charCodeAt(i)) % 9; p.avatar = 'acuarela:w' + (h + 1); } };
     d.players.forEach(fixAv); d.matches.forEach(function (m) { m.players.forEach(fixAv); });
@@ -151,9 +153,8 @@
   /* ---------- biblioteca ---------- */
   function gameStats() { var f = finished(); return { n: f.length, last: f.length ? f[f.length - 1].startedAt : null }; }
   function vHome() {
-    var g = gameStats(), act = activeMatches(), hasDemo = db.matches.some(function (m) { return m.demo; });
-    return (hasDemo ? '<div class="demo-banner">' + ico('info') + '<span>Versión de prueba con partidas de ejemplo. Puedes borrarlas desde el menú Administrador.</span></div>' : '') +
-      act.map(function (m) {
+    var g = gameStats(), act = activeMatches();
+    return act.map(function (m) {
         return '<button class="resume" data-act="open" data-id="' + m.id + '"><span class="grow"><b>Partida en curso · Wyrmspan</b><br><span class="small">' + (paused(m) ? 'En pausa' : 'Jugando') + ' · ' + L.fmtDur(L.duration(m, Date.now())) + ' · iniciada ' + fdt(m.startedAt) + '</span></span><b>Retomar</b></button>';
       }).join('') +
       '<div><div class="eyebrow" style="margin:4px 2px 10px">Mi biblioteca</div><div class="shelf">' +
@@ -546,8 +547,11 @@
         '<button class="btn" data-act="exportdb">Descargar respaldo</button>' +
         '<label class="btn" style="text-align:center;cursor:pointer">Restaurar desde un archivo<input type="file" id="impfile" accept=".json,application/json" hidden></label>' +
         '<p class="hint">' + (db.settings.lastBackup ? 'Último respaldo: ' + fdt(db.settings.lastBackup) + '.' : 'Aún no has descargado un respaldo.') + '</p>' +
+        '<button class="btn rose" data-act="modal" data-m="wipe">Borrar todos los datos</button><p class="hint">Quita todos los jugadores, partidas y estadísticas de este dispositivo.</p>' +
         '<button class="btn primary" data-act="closemodal">Listo</button>' +
         '<p class="hint center">Bitácora de Mesa · versión ' + (window.APP_VERSION || '—') + (window.APP_DATE ? ' · ' + window.APP_DATE : '') + '</p></div>';
+    } else if (m.t === 'wipe') {
+      h = '<h3>¿Borrar todos los datos?</h3><p class="hint">Se eliminan los jugadores, las partidas y las estadísticas de este dispositivo. No se puede deshacer. Si quieres conservarlos, descarga antes un respaldo.</p><div class="stack"><button class="btn" data-act="exportdb">Descargar respaldo primero</button><div class="row"><button class="btn grow" data-act="closemodal">Cancelar</button><button class="btn rose grow" data-act="dowipe">Borrar todo</button></div></div>';
     } else if (m.t === 'import') {
       h = '<h3>¿Restaurar este respaldo?</h3><p class="hint">Contiene ' + m.pending.matches.length + ' partidas y ' + m.pending.players.length + ' jugadores. Reemplaza todo lo que hay ahora en este dispositivo.</p><div class="row"><button class="btn grow" data-act="closemodal">Cancelar</button><button class="btn primary grow" data-act="doimport">Restaurar</button></div>';
     } else if (m.t === 'gap') {
@@ -685,6 +689,7 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
       db.settings.lastBackup = Date.now(); save(); render();
     },
+    dowipe: function () { var st = db.settings || {}; db = { players: [], matches: [], settings: { theme: st.theme || null, art: st.art, gameArt: st.gameArt, admin: true, roundVP: clone(L.DEFAULT_ROUND_VP) } }; save(); S.modal = null; S.view = 'home'; S.cur = null; S.setup = null; render(); },
     doimport: function () { var d = S.modal.pending; d.settings = d.settings || {}; if (!d.settings.roundVP) d.settings.roundVP = clone(L.DEFAULT_ROUND_VP); db = d; save(); S.modal = null; S.view = 'home'; S.cur = null; render(); },
     gapcut: function () { var m = getM2(S.modal.id), s = m && m.segments[m.segments.length - 1]; if (s && s.end == null) s.end = Math.max(s.start, S.modal.last); db.settings.lastSeen = Date.now(); save(); S.modal = null; render(); },
     gapkeep: function () { db.settings.lastSeen = Date.now(); save(); S.modal = null; render(); },
